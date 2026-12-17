@@ -15,17 +15,21 @@
  * Rainbow. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.accessor;
 
-import com.mojang.authlib.GameProfile;
-import com.mojang.datafixers.util.Either;
-import net.minecraft.world.item.component.ResolvableProfile;
+import com.mojang.blaze3d.platform.NativeImage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ResolvableProfile.class)
-public interface ResolvableProfileAccessor {
+import java.io.IOException;
+import java.nio.channels.WritableByteChannel;
+
+@Mixin(NativeImage.class)
+public interface NativeImageAccessor {
 
     @Invoker
-    Either<GameProfile, ResolvableProfile.Partial> invokeUnpack();
+    void invokeCheckAllocated();
+
+    @Invoker
+    boolean invokeWriteToChannel(WritableByteChannel channel) throws IOException;
 }

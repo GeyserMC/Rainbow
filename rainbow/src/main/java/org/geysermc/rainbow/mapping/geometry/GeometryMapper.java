@@ -26,7 +26,7 @@ import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
 import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
 import net.minecraft.core.Direction;
 import org.geysermc.rainbow.mapping.texture.ModelTextures;
-import org.geysermc.rainbow.mixin.FaceBakeryAccessor;
+import org.geysermc.rainbow.mixin.accessor.FaceBakeryAccessor;
 import org.geysermc.rainbow.pack.geometry.BedrockGeometry;
 import org.joml.Vector2f;
 import org.joml.Vector3f;

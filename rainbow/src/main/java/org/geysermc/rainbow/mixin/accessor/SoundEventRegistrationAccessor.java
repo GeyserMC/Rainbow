@@ -15,15 +15,16 @@
  * Rainbow. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.accessor;
 
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.sounds.SoundEventRegistration;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(BlockStateModel.SimpleCachedUnbakedRoot.class)
-public interface BlockStateModelSimpleCachedUnbakedRootAccessor {
+@Mixin(SoundEventRegistration.class)
+public interface SoundEventRegistrationAccessor {
 
-    @Accessor
-    BlockStateModel.Unbaked getContents();
+    @Accessor("subtitle")
+    @Nullable String getRawSubtitle();
 }

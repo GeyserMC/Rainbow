@@ -15,6 +15,8 @@ modrinth {
     gameVersions.addAll(libs.versions.minecraft.supported.modrinth.get().split(","))
     loaders.add("fabric")
 
+    environment = "CLIENT_ONLY"
+
     dependencies {
         required.project("P7dR8mSH") // Fabric API
     }

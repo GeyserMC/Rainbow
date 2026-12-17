@@ -99,7 +99,7 @@ public abstract class TextureHolder implements PackSerializer.Serializable {
     }
 
     protected void reportMissing(ProblemReporter reporter) {
-        reporter.report(() -> "missing texture for " + destination + "; please provide it manually");
+        reporter.reportWarning(() -> "missing texture for " + destination + "; please provide it manually");
     }
 
     @Override

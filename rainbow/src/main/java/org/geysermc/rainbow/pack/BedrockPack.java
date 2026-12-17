@@ -35,7 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.waypoints.WaypointStyleAsset;
 import org.geysermc.rainbow.CodecUtil;
 import org.geysermc.rainbow.PackConstants;
-import org.geysermc.rainbow.ProblemSuccessReporter;
+import org.geysermc.rainbow.ProblemCounter;
 import org.geysermc.rainbow.Rainbow;
 import org.geysermc.rainbow.RainbowIO;
 import org.geysermc.rainbow.definition.GeyserMappings;
@@ -112,7 +112,7 @@ public class BedrockPack implements BedrockAssetConsumer, PackSerializer.Seriali
 
     public MappingResults tryMapAllVanillaBlocks() {
         int startCount = bedrockBlocks.size();
-        ProblemSuccessReporter mapReporter = new ProblemSuccessReporter(reporter);
+        ProblemCounter mapReporter = new ProblemCounter(reporter);
         for (Block block : BuiltInRegistries.BLOCK) {
             Identifier identifier = BuiltInRegistries.BLOCK.getKey(block);
             if (Rainbow.isVanilla(identifier)) {
@@ -124,13 +124,13 @@ public class BedrockPack implements BedrockAssetConsumer, PackSerializer.Seriali
 
     public MappingResult mapBlockStateExplicitly(BlockState state) {
         int startCount = bedrockBlocks.size();
-        ProblemSuccessReporter mapReporter = new ProblemSuccessReporter(reporter);
+        ProblemCounter mapReporter = new ProblemCounter(reporter);
         BedrockBlockMapper.tryMapBlockState(state, mapReporter, context);
         return bedrockBlocks.size() == startCount ? MappingResult.NONE_MAPPED : mapReporter.problemsSeen() > 0 ? MappingResult.PROBLEMS_OCCURRED : MappingResult.MAPPED_SUCCESSFULLY;
     }
 
     public MappingResult mapItem(ItemStackTemplate stack) {
-        ProblemSuccessReporter mapReporter = new ProblemSuccessReporter(reporter);
+        ProblemCounter mapReporter = new ProblemCounter(reporter);
 
         Identifier customModel = ALLOW_MAPPING_VANILLA_ITEMS ? stack.get(DataComponents.ITEM_MODEL) : stack.components().split().added().get(DataComponents.ITEM_MODEL);
         if (customModel == null) {
@@ -177,7 +177,7 @@ public class BedrockPack implements BedrockAssetConsumer, PackSerializer.Seriali
     }
 
     public MappingResult mapWaypointStyle(ResourceKey<WaypointStyleAsset> key) {
-        ProblemSuccessReporter mapReporter = new ProblemSuccessReporter(reporter);
+        ProblemCounter mapReporter = new ProblemCounter(reporter);
         BedrockWaypointStyleMapper.tryMapWaypointStyle(key, mapReporter, context);
         return mapReporter.problemsSeen() > 0 ? MappingResult.PROBLEMS_OCCURRED : MappingResult.MAPPED_SUCCESSFULLY;
     }

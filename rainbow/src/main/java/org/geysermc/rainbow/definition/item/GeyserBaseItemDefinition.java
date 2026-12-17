@@ -90,7 +90,7 @@ public record GeyserBaseItemDefinition(Identifier bedrockIdentifier, Optional<St
                         Codec.BOOL.optionalFieldOf("display_handheld", false).forGetter(BedrockOptions::displayHandheld),
                         Codec.INT.optionalFieldOf("protection_value", 0).forGetter(BedrockOptions::protectionValue),
                         Identifier.CODEC.listOf().optionalFieldOf("tags", List.of()).forGetter(BedrockOptions::tags),
-                        Codec.INT.optionalFieldOf("default_color").fieldOf("dyeable").forGetter(BedrockOptions::dyeable)
+                        Codec.INT.fieldOf("default_color").codec().optionalFieldOf("dyeable").forGetter(BedrockOptions::dyeable)
                 ).apply(instance, BedrockOptions::new)
         );
         public static final BedrockOptions DEFAULT = new BedrockOptions(BedrockIcons.EMPTY, true, false, 0, List.of(), Optional.empty());

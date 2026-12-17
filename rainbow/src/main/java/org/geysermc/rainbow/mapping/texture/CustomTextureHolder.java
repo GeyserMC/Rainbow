@@ -39,7 +39,7 @@ public class CustomTextureHolder extends TextureHolder {
         try {
             texture = supplier.get();
         } catch (Exception exception) {
-            reporter.report(() -> "unable to get texture for " + destination + "; please provide it manually");
+            reporter.reportWarning(() -> "unable to get texture for " + destination + "; please provide it manually");
             return Optional.empty();
         }
         return Optional.of(TextureResource.createNonAnimated(texture));

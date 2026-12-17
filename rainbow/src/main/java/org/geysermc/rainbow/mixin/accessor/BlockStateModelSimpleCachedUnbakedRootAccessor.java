@@ -15,24 +15,15 @@
  * Rainbow. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.accessor;
 
-import net.minecraft.client.resources.model.sprite.Material;
-import net.minecraft.client.resources.model.sprite.TextureSlots;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-import org.spongepowered.asm.mixin.gen.Invoker;
 
-import java.util.Map;
-
-@Mixin(TextureSlots.class)
-public interface TextureSlotsAccessor {
+@Mixin(BlockStateModel.SimpleCachedUnbakedRoot.class)
+public interface BlockStateModelSimpleCachedUnbakedRootAccessor {
 
     @Accessor
-    Map<String, Material> getResolvedValues();
-
-    @Invoker
-    static boolean invokeIsTextureReference(String name) {
-        throw new AssertionError();
-    }
+    BlockStateModel.Unbaked getContents();
 }

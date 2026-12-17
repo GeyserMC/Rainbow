@@ -18,33 +18,37 @@
 package org.geysermc.rainbow;
 
 import net.minecraft.util.ProblemReporter;
+import org.geysermc.rainbow.util.RainbowProblemReporter;
 
-public final class ProblemSuccessReporter implements ProblemReporter {
-    private final ProblemSuccessReporter origin;
+public final class ProblemCounter implements ProblemReporter {
+    private final ProblemCounter origin;
     private final ProblemReporter delegate;
     private int problemsSeen = 0;
 
-    private ProblemSuccessReporter(ProblemSuccessReporter origin, ProblemReporter delegate) {
+    private ProblemCounter(ProblemCounter origin, ProblemReporter delegate) {
         this.origin = origin;
         this.delegate = delegate;
     }
 
-    public ProblemSuccessReporter(ProblemReporter delegate) {
+    public ProblemCounter(ProblemReporter delegate) {
         this.origin = this;
         this.delegate = delegate;
     }
 
     @Override
-    public ProblemSuccessReporter forChild(PathElement path) {
-        return new ProblemSuccessReporter(origin, delegate.forChild(path));
+    public ProblemCounter forChild(PathElement path) {
+        return new ProblemCounter(origin, delegate.forChild(path));
     }
 
     @Override
     public void report(Problem problem) {
-        origin.problemsSeen++;
+        if (((RainbowProblemReporter.Problem) problem).rainbow$type() != RainbowProblemReporter.Problem.Type.INFO) {
+            origin.problemsSeen++;
+        }
         delegate.report(problem);
     }
 
+    @Deprecated(forRemoval = true)
     public void reportSuccess(Problem notAProblem) {
         delegate.report(notAProblem);
     }

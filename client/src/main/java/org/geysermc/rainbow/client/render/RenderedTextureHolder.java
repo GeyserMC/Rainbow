@@ -48,9 +48,6 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 
 public class RenderedTextureHolder extends TextureHolder {
     private final ItemStackTemplate stackToRender;
@@ -76,29 +73,16 @@ public class RenderedTextureHolder extends TextureHolder {
         Objects.requireNonNull(sizeBounds);
         OversizedItemRenderState oversizedRenderState = new OversizedItemRenderState(guiItemRenderState, sizeBounds.left(), sizeBounds.top(), sizeBounds.right() + 4, sizeBounds.bottom() + 4);
 
-        Lock lock = new ReentrantLock();
-        Condition condition = lock.newCondition();
-
         try (OversizedItemRenderer itemRenderer = new OversizedItemRenderer()) {
             //noinspection DataFlowIssue
             ((PictureInPictureCopyRenderer) itemRenderer).rainbow$allowTextureCopy();
             itemRenderer.prepare(oversizedRenderState, new GuiRenderState(), Minecraft.getInstance().gameRenderer.featureRenderDispatcher(), 4);
-            writeAsPNG(context.serializer(), context.paths().texturePath(this), ((PictureInPictureRendererAccessor) itemRenderer).getTexture(), lock, condition);
+            return writeAsPNG(context.serializer(), context.paths().texturePath(this), ((PictureInPictureRendererAccessor) itemRenderer).getTexture());
         }
-
-        return CompletableFuture.runAsync(() -> {
-            lock.lock();
-            try {
-                condition.await();
-            } catch (InterruptedException ignored) {
-            } finally {
-                lock.unlock();
-            }
-        });
     }
 
     // Simplified TextureUtil#writeAsPNG with some modifications to flip the image and just generate it at full size
-    private static void writeAsPNG(PackSerializer serializer, Path path, GpuTexture texture, Lock lock, Condition condition) {
+    private static CompletableFuture<?> writeAsPNG(PackSerializer serializer, Path path, GpuTexture texture) {
         RenderSystem.assertOnRenderThread();
 
         int width = texture.getWidth(0);
@@ -108,6 +92,7 @@ public class RenderedTextureHolder extends TextureHolder {
         GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "Texture output buffer", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, bufferSize);
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
+        CompletableFuture<?> future = new CompletableFuture<>();
         Runnable writer = () -> {
             try (GpuBufferSlice.MappedView mappedView = buffer.map(true, false)) {
                 RainbowIO.safeIO(() -> {
@@ -120,18 +105,15 @@ public class RenderedTextureHolder extends TextureHolder {
                         }
 
                         serializer.saveTexture(NativeImageUtil.writeToByteArray(image), path).join();
-                        lock.lock();
-                        try {
-                            condition.signalAll();
-                        } finally {
-                            lock.unlock();
-                        }
                     }
                 });
             } finally {
                 buffer.close();
+                future.complete(null);
             }
         };
-        commandEncoder.copyTextureToBuffer(texture, buffer, 0, writer, 0);
+        commandEncoder.copyTextureToBuffer(texture, buffer, 0L, 0);
+        RenderSystem.queueFencedTask(writer);
+        return future;
     }
 }

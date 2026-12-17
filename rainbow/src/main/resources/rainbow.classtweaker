@@ -1,0 +1,4 @@
+classTweaker v1 official
+
+accessible class net/minecraft/world/item/component/ResolvableProfile$Partial
+inject-interface net/minecraft/util/ProblemReporter org/geysermc/rainbow/util/RainbowProblemReporter

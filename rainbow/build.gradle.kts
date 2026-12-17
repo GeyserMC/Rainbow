@@ -4,7 +4,7 @@ plugins {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/rainbow.accesswidener")
+    accessWidenerPath = file("src/main/resources/rainbow.classtweaker")
 
     runs.clear()
 }
