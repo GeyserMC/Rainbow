@@ -17,7 +17,7 @@
   "mixins": [
     "rainbow.mixins.json"
   ],
-  "accessWidener": "rainbow.accesswidener",
+  "accessWidener": "rainbow.classtweaker",
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",

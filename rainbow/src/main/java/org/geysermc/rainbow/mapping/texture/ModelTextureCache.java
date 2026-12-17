@@ -20,7 +20,7 @@ package org.geysermc.rainbow.mapping.texture;
 import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import org.geysermc.rainbow.mapping.PackAssetCache;
-import org.geysermc.rainbow.mixin.TextureSlotsAccessor;
+import org.geysermc.rainbow.mixin.accessor.TextureSlotsAccessor;
 import org.geysermc.rainbow.stats.PackStatKey;
 
 import java.util.Map;

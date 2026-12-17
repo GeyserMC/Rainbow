@@ -4,15 +4,17 @@
   "package": "org.geysermc.rainbow.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "BlockStateModelSimpleCachedUnbakedRootAccessor",
-    "FaceBakeryAccessor",
-    "LateBoundIdMapperAccessor",
-    "NativeImageAccessor",
-    "RangeSelectItemModelAccessor",
-    "ResolvableProfileAccessor",
-    "SpriteContentsAccessor",
-    "SpriteLoaderAccessor",
-    "TextureSlotsAccessor"
+    "accessor.BlockStateModelSimpleCachedUnbakedRootAccessor",
+    "accessor.FaceBakeryAccessor",
+    "accessor.NativeImageAccessor",
+    "accessor.RangeSelectItemModelAccessor",
+    "accessor.ResolvableProfileAccessor",
+    "accessor.SoundEventRegistrationAccessor",
+    "accessor.SpriteContentsAccessor",
+    "accessor.SpriteLoaderAccessor",
+    "accessor.TextureSlotsAccessor",
+    "util.ProblemReporterMixin",
+    "util.ProblemReporterMixin$ProblemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

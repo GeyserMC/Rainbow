@@ -26,7 +26,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.geysermc.rainbow.definition.AbstractGeyserMappings;
-import org.geysermc.rainbow.mixin.ResolvableProfileAccessor;
+import org.geysermc.rainbow.mixin.accessor.ResolvableProfileAccessor;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;

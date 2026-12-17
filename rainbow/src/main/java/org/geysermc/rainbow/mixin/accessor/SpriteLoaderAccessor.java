@@ -15,21 +15,19 @@
  * Rainbow. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.accessor;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.SpriteLoader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-import java.io.IOException;
-import java.nio.channels.WritableByteChannel;
+import java.util.List;
+import java.util.concurrent.Executor;
 
-@Mixin(NativeImage.class)
-public interface NativeImageAccessor {
-
-    @Invoker
-    void invokeCheckAllocated();
+@Mixin(SpriteLoader.class)
+public interface SpriteLoaderAccessor {
 
     @Invoker
-    boolean invokeWriteToChannel(WritableByteChannel channel) throws IOException;
+    SpriteLoader.Preparations invokeStitch(List<SpriteContents> contents, int mipLevel, Executor executor);
 }

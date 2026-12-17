@@ -16,6 +16,6 @@
  */
 
 @NullMarked
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.util;
 
 import org.jspecify.annotations.NullMarked;

@@ -18,7 +18,7 @@
 package org.geysermc.rainbow.image;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import org.geysermc.rainbow.mixin.NativeImageAccessor;
+import org.geysermc.rainbow.mixin.accessor.NativeImageAccessor;
 import org.lwjgl.stb.STBImage;
 
 import java.io.ByteArrayOutputStream;

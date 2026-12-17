@@ -35,7 +35,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import org.geysermc.rainbow.ProblemSuccessReporter;
+import org.geysermc.rainbow.ProblemCounter;
 import org.geysermc.rainbow.Rainbow;
 import org.geysermc.rainbow.definition.block.GeyserBlockMapping;
 import org.geysermc.rainbow.definition.block.GeyserBlockMapping.MaterialInstances.Instance.RenderMethod;
@@ -43,7 +43,7 @@ import org.geysermc.rainbow.mapping.geometry.GeometryMapper;
 import org.geysermc.rainbow.mapping.geometry.MappedGeometry;
 import org.geysermc.rainbow.mapping.texture.BlockModelTextures;
 import org.geysermc.rainbow.mapping.texture.ModelTextures;
-import org.geysermc.rainbow.mixin.BlockStateModelSimpleCachedUnbakedRootAccessor;
+import org.geysermc.rainbow.mixin.accessor.BlockStateModelSimpleCachedUnbakedRootAccessor;
 import org.geysermc.rainbow.pack.BedrockBlock;
 
 import java.util.List;
@@ -52,7 +52,7 @@ import java.util.function.Consumer;
 
 public class BedrockBlockMapper {
 
-    public static void tryMapBlock(Block block, ProblemSuccessReporter reporter, PackContext context) {
+    public static void tryMapBlock(Block block, ProblemCounter reporter, PackContext context) {
         GeyserBlockMapping.Builder mapping = GeyserBlockMapping.builder(getNameForBlock(block));
 
         StateDefinition<Block, BlockState> stateDefinition = block.getStateDefinition();
@@ -72,7 +72,7 @@ public class BedrockBlockMapper {
         }
     }
 
-    public static void tryMapBlockState(BlockState state, ProblemSuccessReporter reporter, PackContext context) {
+    public static void tryMapBlockState(BlockState state, ProblemCounter reporter, PackContext context) {
         GeyserBlockMapping.Builder mapping = GeyserBlockMapping.builder(getNameForBlock(state.getBlock()));
         mapping.onlyOverrideStates();
         tryMapBlockState(state, stateChild(reporter, state), context, true, definition -> {
@@ -81,12 +81,12 @@ public class BedrockBlockMapper {
         });
     }
 
-    private static ProblemSuccessReporter blockChild(ProblemSuccessReporter reporter, Block block) {
+    private static ProblemCounter blockChild(ProblemCounter reporter, Block block) {
         Identifier identifier = BuiltInRegistries.BLOCK.getKey(block);
         return reporter.forChild(() -> "block " + identifier);
     }
 
-    private static ProblemSuccessReporter stateChild(ProblemSuccessReporter reporter, BlockState state) {
+    private static ProblemCounter stateChild(ProblemCounter reporter, BlockState state) {
         return blockChild(reporter, state.getBlock()).forChild(() -> "[" + blockStatePropertiesToString(state) + "]");
     }
 
@@ -94,7 +94,7 @@ public class BedrockBlockMapper {
         return Rainbow.bedrockSafeIdentifier(BuiltInRegistries.BLOCK.getKey(block));
     }
 
-    private static void tryMapBlockState(BlockState state, ProblemSuccessReporter reporter, PackContext context, boolean includeVanilla, Consumer<GeyserBlockMapping.BlockDefinition.Builder> definitionConsumer) {
+    private static void tryMapBlockState(BlockState state, ProblemCounter reporter, PackContext context, boolean includeVanilla, Consumer<GeyserBlockMapping.BlockDefinition.Builder> definitionConsumer) {
         context.assetResolver().getBlockStateModel(state).ifPresentOrElse(root -> {
             if (root instanceof BlockStateModel.SimpleCachedUnbakedRoot simpleRoot) {
                 BlockStateModel.Unbaked contents = ((BlockStateModelSimpleCachedUnbakedRootAccessor) simpleRoot).getContents();
@@ -108,20 +108,20 @@ public class BedrockBlockMapper {
                     context.assetResolver().getResolvedModel(stateModel)
                             .ifPresentOrElse(model -> {
                                 if (ModelTextures.hasNoMaterials(model.getTopTextureSlots())) {
-                                    reporter.report(() -> "unable to map block model " + stateModel + " as it has no textures");
+                                    reporter.reportError(() -> "unable to map block model " + stateModel + " as it has no textures");
                                 } else {
                                     if (context.reportSuccesses()) {
-                                        reporter.reportSuccess(() -> "creating mapping for block model " + stateModel);
+                                        reporter.rainbow$reportInfo(() -> "creating mapping for block model " + stateModel);
                                     }
                                     definitionConsumer.accept(mapBlockState(state, model, stateVariant.modelState(), context));
                                 }
-                            }, () -> reporter.report(() -> "missing block model: " + stateModel));
+                            }, () -> reporter.reportError(() -> "missing block model: " + stateModel));
                 }
             } else if (includeVanilla) {
                 // Only report this one if explicitly mapping vanilla
-                reporter.report(() -> "multi-part block state definitions are unsupported");
+                reporter.reportWarning(() -> "multi-part block state definitions are unsupported");
             }
-        }, () -> reporter.report(() -> "missing block state definition"));
+        }, () -> reporter.reportError(() -> "missing block state definition"));
     }
 
     private static GeyserBlockMapping.BlockDefinition.Builder mapBlockState(BlockState state, ResolvedModel model, Variant.SimpleModelState modelState, PackContext context) {

@@ -33,7 +33,7 @@ public final class LanguageUtil {
         return CompletableFuture.allOf(context.assetResolver().getForeignLanguages().entrySet().stream()
                 .map(entry -> {
                     // Not a problem, report anyway to show that it happened
-                    context.reporter().report(() -> "exporting language " + entry.getKey() + " with " + entry.getValue().size() + " keys");
+                    context.reporter().rainbow$reportInfo(() -> "exporting language " + entry.getKey() + " with " + entry.getValue().size() + " keys");
                     return context.serializer().saveJson(LANGUAGE_FILE_CODEC, entry.getValue(), outputFolder.resolve(entry.getKey() + ".json"));
                 })
                 .toArray(CompletableFuture[]::new));

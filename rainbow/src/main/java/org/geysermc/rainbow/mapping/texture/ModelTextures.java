@@ -22,7 +22,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
 import org.geysermc.rainbow.mapping.PackAssetCache;
 import org.geysermc.rainbow.mapping.PackSerializer;
-import org.geysermc.rainbow.mixin.TextureSlotsAccessor;
+import org.geysermc.rainbow.mixin.accessor.TextureSlotsAccessor;
 
 import java.util.HashMap;
 import java.util.Map;

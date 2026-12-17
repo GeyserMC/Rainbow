@@ -53,7 +53,7 @@ import org.geysermc.rainbow.client.mixin.SpriteContentsClientAccessor;
 import org.geysermc.rainbow.client.mixin.WaypointStyleManagerAccessor;
 import org.geysermc.rainbow.mapping.AssetResolver;
 import org.geysermc.rainbow.mapping.texture.TextureResource;
-import org.geysermc.rainbow.mixin.SpriteContentsAccessor;
+import org.geysermc.rainbow.mixin.accessor.SpriteContentsAccessor;
 import org.jspecify.annotations.Nullable;
 
 import java.io.BufferedReader;

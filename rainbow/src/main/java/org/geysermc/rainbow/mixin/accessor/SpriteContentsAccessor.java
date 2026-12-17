@@ -15,7 +15,7 @@
  * Rainbow. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.accessor;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.renderer.texture.SpriteContents;

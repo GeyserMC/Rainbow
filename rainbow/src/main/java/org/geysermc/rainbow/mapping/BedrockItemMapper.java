@@ -18,15 +18,14 @@
 package org.geysermc.rainbow.mapping;
 
 import com.mojang.math.Transformation;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.item.ClientItem;
 import net.minecraft.client.renderer.item.ConditionalItemModel;
 import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
 import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.item.RangeSelectItemModel;
 import net.minecraft.client.renderer.item.SelectItemModel;
 import net.minecraft.client.renderer.item.properties.conditional.Broken;
-import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.client.renderer.item.properties.conditional.CustomModelDataProperty;
 import net.minecraft.client.renderer.item.properties.conditional.Damaged;
@@ -35,13 +34,12 @@ import net.minecraft.client.renderer.item.properties.conditional.HasComponent;
 import net.minecraft.client.renderer.item.properties.numeric.BundleFullness;
 import net.minecraft.client.renderer.item.properties.numeric.Count;
 import net.minecraft.client.renderer.item.properties.numeric.Damage;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
 import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
 import net.minecraft.client.renderer.item.properties.select.Charge;
 import net.minecraft.client.renderer.item.properties.select.ContextDimension;
 import net.minecraft.client.renderer.item.properties.select.DisplayContext;
-import net.minecraft.client.renderer.item.properties.select.SelectItemModelProperties;
 import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -49,7 +47,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CrossbowItem;
@@ -62,7 +59,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.ArrayUtils;
-import org.geysermc.rainbow.ProblemSuccessReporter;
+import org.geysermc.rainbow.ProblemCounter;
 import org.geysermc.rainbow.Rainbow;
 import org.geysermc.rainbow.mapping.attachable.BedrockAttachableContext;
 import org.geysermc.rainbow.mapping.geometry.BedrockGeometryContext;
@@ -76,14 +73,14 @@ import org.geysermc.rainbow.definition.item.predicate.GeyserPredicate;
 import org.geysermc.rainbow.definition.item.predicate.GeyserRangeDispatchPredicate;
 import org.geysermc.rainbow.mapping.texture.ItemModelTextures;
 import org.geysermc.rainbow.mapping.texture.TextureHolder;
-import org.geysermc.rainbow.mixin.LateBoundIdMapperAccessor;
-import org.geysermc.rainbow.mixin.RangeSelectItemModelAccessor;
+import org.geysermc.rainbow.mixin.accessor.RangeSelectItemModelAccessor;
 import org.geysermc.rainbow.pack.BedrockItem;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -95,24 +92,22 @@ public class BedrockItemMapper {
             .map(Identifier::withDefaultNamespace)
             .toList();
 
-    private static <T> Identifier getId(ExtraCodecs.LateBoundIdMapper<Identifier, T> mapper,
-                                        T type) {
-        //noinspection unchecked
-        return ((LateBoundIdMapperAccessor<Identifier, ?>) mapper).getIdToValue().inverse().get(type);
+    private static <T> Identifier getId(Registry<T> registry, T type) {
+        return Objects.requireNonNull(registry.getKey(type));
     }
 
-    public static void tryMapStack(ItemStackTemplate stack, Identifier modelIdentifier, ProblemSuccessReporter reporter, PackContext context, boolean ignoreTopPlainModel) {
+    public static void tryMapStack(ItemStackTemplate stack, Identifier modelIdentifier, ProblemCounter reporter, PackContext context, boolean ignoreTopPlainModel) {
         context.assetResolver().getClientItem(modelIdentifier).map(ClientItem::model)
                 .ifPresentOrElse(model -> mapItem(model, stack, reporter.forChild(() -> "client item definition " + modelIdentifier + " "),
                                 base -> new GeyserSingleItemDefinition(base, Optional.of(modelIdentifier)), context, ignoreTopPlainModel),
-                        () -> reporter.report(() -> "missing client item definition " + modelIdentifier));
+                        () -> reporter.reportError(() -> "missing client item definition " + modelIdentifier));
     }
 
-    public static boolean tryMapStack(ItemStackTemplate stack, int customModelData, ProblemSuccessReporter reporter, PackContext context) {
+    public static boolean tryMapStack(ItemStackTemplate stack, int customModelData, ProblemCounter reporter, PackContext context) {
         Identifier itemModel = stack.get(DataComponents.ITEM_MODEL);
         assert itemModel != null;
         ItemModel.Unbaked vanillaModel = context.assetResolver().getClientItem(itemModel).map(ClientItem::model).orElseThrow();
-        ProblemSuccessReporter childReporter = reporter.forChild(() -> "item model " + itemModel + " with custom model data " + customModelData + " ");
+        ProblemCounter childReporter = reporter.forChild(() -> "item model " + itemModel + " with custom model data " + customModelData + " ");
         if (vanillaModel instanceof RangeSelectItemModel.Unbaked(Optional<Transformation> _, RangeSelectItemModelProperty property, float scale, List<RangeSelectItemModel.Entry> entries, Optional<ItemModel.Unbaked> fallback)) {
             // WHY, Mojang?
             if (property instanceof net.minecraft.client.renderer.item.properties.numeric.CustomModelDataProperty(int index)) {
@@ -129,19 +124,19 @@ public class BedrockItemMapper {
                     Optional<ItemModel.Unbaked> model = modelIndex == -1 ? fallback : Optional.of(sortedEntries.get(modelIndex).model());
                     model.ifPresentOrElse(present -> mapItem(present, stack, childReporter,
                                     base -> new GeyserLegacyItemDefinition(base, customModelData), context, false),
-                            () -> childReporter.report(() -> "custom model data index lookup returned -1, and no fallback is present"));
+                            () -> childReporter.reportError(() -> "custom model data index lookup returned -1, and no fallback is present"));
                     return true;
                 } else {
-                    childReporter.report(() -> "range_dispatch custom model data property index is not zero, unable to apply custom model data");
+                    childReporter.reportError(() -> "range_dispatch custom model data property index is not zero, unable to apply custom model data");
                     return false;
                 }
             }
         }
-        childReporter.report(() -> "item model is not range_dispatch, unable to apply custom model data");
+        childReporter.reportError(() -> "item model is not range_dispatch, unable to apply custom model data");
         return false;
     }
 
-    public static void mapItem(ItemModel.Unbaked model, ItemStackTemplate stack, ProblemSuccessReporter reporter,
+    public static void mapItem(ItemModel.Unbaked model, ItemStackTemplate stack, ProblemCounter reporter,
                                Function<GeyserBaseItemDefinition, GeyserItemDefinition> definitionCreator, PackContext packContext,
                                boolean ignoreTopPlainModel) {
         mapItem(model, new MappingContext(stack, reporter, definitionCreator, packContext, ignoreTopPlainModel));
@@ -151,7 +146,7 @@ public class BedrockItemMapper {
         switch (model) {
             case CuboidItemModelWrapper.Unbaked modelWrapper -> {
                 if (context.ignorePlainModel) {
-                    context.reportSuccess("ignoring plain model as requested by context");
+                    context.reportInfo("ignoring plain model as requested by context");
                 } else {
                     mapBlockModelWrapper(modelWrapper, context.child("plain model " + modelWrapper.model()));
                 }
@@ -159,7 +154,7 @@ public class BedrockItemMapper {
             case ConditionalItemModel.Unbaked conditional -> mapConditionalModel(conditional, context.child("condition model "));
             case RangeSelectItemModel.Unbaked rangeSelect -> mapRangeSelectModel(rangeSelect, context.child("range select model "));
             case SelectItemModel.Unbaked select -> mapSelectModel(select, context.child("select model "));
-            default -> context.report("unsupported item model " + getId(ItemModels.ID_MAPPER, model.type()));
+            default -> context.reportError("unsupported item model " + getId(BuiltInClientRegistries.ITEM_MODEL_TYPE, model.type()));
         }
     }
 
@@ -181,7 +176,7 @@ public class BedrockItemMapper {
         ItemModel.Unbaked onFalse = model.onFalse();
 
         if (predicateProperty == null) {
-            context.report("unsupported conditional model property " + getId(ConditionalItemModelProperties.ID_MAPPER, property.type()) + ", only mapping on_false");
+            context.reportError("unsupported conditional model property " + getId(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, property.type()) + ", only mapping on_false");
             mapItem(onFalse, context.child("condition on_false (unsupported property)", model.transformation()));
             return;
         }
@@ -214,7 +209,7 @@ public class BedrockItemMapper {
         };
 
         if (predicateProperty == null) {
-            context.report("unsupported range dispatch model property " + getId(RangeSelectItemModelProperties.ID_MAPPER, property.type()) + ", only mapping fallback, if it is present");
+            context.reportError("unsupported range dispatch model property " + getId(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, property.type()) + ", only mapping fallback, if it is present");
         } else {
             for (RangeSelectItemModel.Entry entry : model.entries()) {
                 mapItem(entry.model(), context.child("threshold " + entry.threshold(), child -> child
@@ -257,7 +252,7 @@ public class BedrockItemMapper {
 
         if (dataConstructor == null) {
             if (unbakedSwitch.property() instanceof DisplayContext) {
-                context.report("unsupported select model property display_context, only mapping \"gui\" case, if it exists");
+                context.reportError("unsupported select model property display_context, only mapping \"gui\" case, if it exists");
                 for (SelectItemModel.SwitchCase<?> switchCase : cases) {
                     if (switchCase.values().contains(ItemDisplayContext.GUI)) {
                         mapItem(switchCase.model(), context.child("select GUI display_context case (unsupported property) ", model.transformation()));
@@ -265,7 +260,7 @@ public class BedrockItemMapper {
                     }
                 }
             }
-            context.report("unsupported select model property " + getId(SelectItemModelProperties.ID_MAPPER, unbakedSwitch.property().type()) + ", only mapping fallback, if present");
+            context.reportError("unsupported select model property " + getId(BuiltInClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, unbakedSwitch.property().type()) + ", only mapping fallback, if present");
             model.fallback().ifPresent(fallback -> mapItem(fallback, context.child("select fallback case (unsupported property) ", model.transformation())));
             return;
         }
@@ -317,11 +312,11 @@ public class BedrockItemMapper {
     }
 
     private record MappingContext(List<GeyserPredicate> predicateStack, Optional<Transformation> transformationStack,
-                                  ItemStackTemplate itemStack, ProblemSuccessReporter reporter,
+                                  ItemStackTemplate itemStack, ProblemCounter reporter,
                                   Function<GeyserBaseItemDefinition, GeyserItemDefinition> definitionCreator, PackContext packContext,
                                   boolean ignorePlainModel) {
 
-        public MappingContext(ItemStackTemplate stack, ProblemSuccessReporter reporter, Function<GeyserBaseItemDefinition, GeyserItemDefinition> definitionCreator, PackContext packContext,
+        public MappingContext(ItemStackTemplate stack, ProblemCounter reporter, Function<GeyserBaseItemDefinition, GeyserItemDefinition> definitionCreator, PackContext packContext,
                               boolean ignorePlainModel) {
             this(List.of(), Optional.empty(), stack, reporter, definitionCreator, packContext, ignorePlainModel);
         }
@@ -414,10 +409,10 @@ public class BedrockItemMapper {
 
                         if (packContext.reportSuccesses()) {
                             // Not a problem, but just report to get the model printed in the report file
-                            reporter.reportSuccess(() -> "creating mapping for block model " + modelIdentifier);
+                            reporter.rainbow$reportInfo(() -> "creating mapping for block model " + modelIdentifier);
                         }
                         create(bedrockIdentifier, textures, geometry, attachable);
-                    }, () -> report("missing block model " + modelIdentifier));
+                    }, () -> reportError("missing block model " + modelIdentifier));
         }
 
         private void create(Identifier bedrockIdentifier, ItemModelTextures textures, BedrockGeometryContext geometry, BedrockAttachableContext attachable) {
@@ -438,19 +433,19 @@ public class BedrockItemMapper {
             try {
                 packContext.mappings().items().map(itemStack.item(), definitionCreator.apply(base));
             } catch (Exception exception) {
-                reporter.forChild(() -> "mapping with bedrock identifier " + bedrockIdentifier + " ").report(() -> "failed to pass mapping: " + exception.getMessage());
+                reporter.forChild(() -> "mapping with bedrock identifier " + bedrockIdentifier + " ").reportError(() -> "failed to pass mapping: " + exception.getMessage());
                 return;
             }
 
             packContext.assetConsumer().acceptItem(new BedrockItem(bedrockIdentifier, icon, textures, geometry, attachable));
         }
 
-        public void report(String problem) {
-            reporter.report(() -> problem);
+        public void reportError(String error) {
+            reporter.reportError(() -> error);
         }
 
-        public void reportSuccess(String success) {
-            reporter.reportSuccess(() -> success);
+        public void reportInfo(String info) {
+            reporter.rainbow$reportInfo(() -> info);
         }
 
         private Optional<Transformation> addTransformation(Optional<Transformation> optionalChild) {

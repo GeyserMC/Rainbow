@@ -32,11 +32,13 @@ import org.geysermc.rainbow.CodecUtil;
 import org.geysermc.rainbow.Rainbow;
 import org.geysermc.rainbow.mapping.PackSerializer;
 import org.geysermc.rainbow.mapping.PackSerializingContext;
+import org.geysermc.rainbow.mixin.accessor.SoundEventRegistrationAccessor;
 import org.geysermc.rainbow.pack.BedrockVersion;
 import org.geysermc.rainbow.pack.PackPaths;
 import org.geysermc.rainbow.stats.PackStats;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
@@ -60,8 +62,8 @@ public record BedrockSoundDefinitions(Map<Identifier, SoundEventRegistration> de
                     Codec.FLOAT.optionalFieldOf("min_distance", 0.0F).forGetter(registration -> Float.valueOf(registration.getSounds().stream().map(Sound::getAttenuationDistance).findFirst().orElse(0))),
                     Codec.FLOAT.optionalFieldOf("max_distance", 0.0F).forGetter(registration -> Float.valueOf(registration.getSounds().stream().map(Sound::getAttenuationDistance).findFirst().orElse(0)) * 2.0F),
                     BEDROCK_SOUND_CODEC.listOf().fieldOf("sounds").forGetter(SoundEventRegistration::getSounds),
-                    Codec.STRING.optionalFieldOf("subtitle", null).forGetter(SoundEventRegistration::getSubtitle)
-            ).apply(instance, (_, _, _, sounds, subtitle) -> new SoundEventRegistration(sounds, false, subtitle))
+                    Codec.STRING.optionalFieldOf("subtitle").forGetter(registration -> Optional.ofNullable(((SoundEventRegistrationAccessor) registration).getRawSubtitle()))
+            ).apply(instance, (_, _, _, sounds, subtitle) -> new SoundEventRegistration(sounds, false, subtitle.orElse(null)))
     );
     public static final Codec<BedrockSoundDefinitions> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(

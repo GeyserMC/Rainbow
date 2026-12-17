@@ -15,20 +15,24 @@
  * Rainbow. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package org.geysermc.rainbow.mixin;
+package org.geysermc.rainbow.mixin.accessor;
 
-import net.minecraft.client.resources.model.cuboid.CuboidFace;
-import net.minecraft.client.resources.model.cuboid.FaceBakery;
-import net.minecraft.core.Direction;
-import org.joml.Vector3fc;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.resources.model.sprite.TextureSlots;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(FaceBakery.class)
-public interface FaceBakeryAccessor {
+import java.util.Map;
+
+@Mixin(TextureSlots.class)
+public interface TextureSlotsAccessor {
+
+    @Accessor
+    Map<String, Material> getResolvedValues();
 
     @Invoker
-    static CuboidFace.UVs invokeDefaultFaceUV(Vector3fc posFrom, Vector3fc posTo, Direction facing) {
+    static boolean invokeIsTextureReference(String name) {
         throw new AssertionError();
     }
 }
