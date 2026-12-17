@@ -23,7 +23,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.commands.arguments.coordinates.LocalCoordinates;
@@ -122,11 +122,10 @@ public class PackGeneratorCommand {
                                 )
                         )
                         .then(ClientCommands.literal("waypoint")
-                                .then(ClientCommands.argument("style", ResourceKeyArgument.key(WaypointStyleAssets.ROOT_ID))
+                                .then(ClientCommands.argument("style", IdentifierArgument.id())
                                         .suggests(WaypointStyleSuggestionProvider.INSTANCE)
                                         .executes(context -> {
-                                            //noinspection unchecked
-                                            ResourceKey<WaypointStyleAsset> key = (ResourceKey<WaypointStyleAsset>) context.getArgument("style", ResourceKey.class);
+                                            ResourceKey<WaypointStyleAsset> key = ResourceKey.create(WaypointStyleAssets.ROOT_ID, IdentifierArgument.getId(context, "style"));
                                             return runWithPack(packManager, (source, pack) -> {
                                                 switch (pack.mapWaypointStyle(key)) {
                                                     case PROBLEMS_OCCURRED -> source.sendError(Component.translatable("commands.rainbow.mapped_waypoint_style_problems", key.identifier()));
@@ -257,12 +256,16 @@ public class PackGeneratorCommand {
     }
 
     private static BlockPos clientCoordinatesToBlockPos(FabricClientCommandSource source, Coordinates coordinates) {
-        if (coordinates instanceof WorldCoordinates(WorldCoordinate x, WorldCoordinate y, WorldCoordinate z)) {
-            Vec3 pos = source.getPosition();
-            return BlockPos.containing(new Vec3(x.get(pos.x), y.get(pos.y), z.get(pos.z)));
-        } else if (coordinates instanceof LocalCoordinates local) {
-            return BlockPos.containing(local.apply(source.getPosition(), source.getRotation()));
-        }
-        throw new IllegalStateException("Don't know how to turn " + coordinates + " into a BlockPos");
+        return switch (coordinates) {
+            case WorldCoordinates(WorldCoordinate x, WorldCoordinate y, WorldCoordinate z) -> {
+                Vec3 pos = source.getPosition();
+                yield BlockPos.containing(new Vec3(x.get(pos.x), y.get(pos.y), z.get(pos.z)));
+            }
+            case LocalCoordinates.XYZ local ->
+                    BlockPos.containing(local.apply(source.getPosition(), source.getRotation()));
+            case LocalCoordinates.XZ local -> // grumble grumble
+                    BlockPos.containing(local.apply(source.getPosition(), source.getRotation()));
+            default -> throw new IllegalStateException("Don't know how to turn " + coordinates + " into a BlockPos");
+        };
     }
 }

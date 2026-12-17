@@ -22,7 +22,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.resources.ResourceKey;
 import org.geysermc.rainbow.client.mixin.WaypointStyleManagerAccessor;
 
@@ -35,7 +35,7 @@ public class WaypointStyleSuggestionProvider implements SuggestionProvider<Fabri
 
     @Override
     public CompletableFuture<Suggestions> getSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggestResource(
+        return SuggestionContext.suggestResource(
                 ((WaypointStyleManagerAccessor) context.getSource().getClient().gui.hud.getWaypointStyles()).getWaypointStyles()
                         .keySet()
                         .stream()
